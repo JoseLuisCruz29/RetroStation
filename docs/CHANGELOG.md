@@ -1,5 +1,9 @@
 # Registro de cambios
 
+## 4.4.0 — Cruceta en cuatro botones
+### Nuevo
+- **Cruceta en cuatro botones** (Ajustes > Controles táctiles > Cruceta): además de la cruz de siempre, arriba, abajo, izquierda y derecha como cuatro botones separados en forma de flecha, con el centro vacío. Vale para todas las consolas y los seis diseños de botones; cada botón se ilumina solo al pulsarlo. Se ve también en las vistas previas de Ajustes y en el editor de controles.
+- La zona táctil es la misma que la de la cruz: las diagonales siguen funcionando y en el centro no se pulsa ninguna dirección.
 ## 4.3.0 — Pantallas de DS y 3DS a tu gusto
 ### Nuevo
 - **Disposición de las pantallas en Nintendo DS y 3DS** (menú rápido del juego > Pantallas, o Consolas > ajustes de DS/3DS > Pantallas). Se aplica al momento y se guarda por consola y por orientación (vertical y horizontal; en el PC, una sola):

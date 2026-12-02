@@ -132,6 +132,7 @@ class _ControlsEditorScreenState extends ConsumerState<ControlsEditorScreen> {
                     selectedId: _selected,
                     opacity: settings.controlsOpacity,
                     skin: settings.controlSkin,
+                    dpadStyle: settings.dpadStyle,
                     consoleId: _console,
                     onSelect: (id) => setState(() => _selected = id),
                     onDrag: (id, delta) => _update(
@@ -200,10 +201,13 @@ class _EditableArea extends StatefulWidget {
     required this.selectedId,
     required this.opacity,
     required this.skin,
+    required this.dpadStyle,
     required this.consoleId,
     required this.onSelect,
     required this.onDrag,
   });
+
+  final DpadStyle dpadStyle;
 
   final List<ControlRegion> regions;
   final bool landscape;
@@ -266,6 +270,7 @@ class _EditableAreaState extends State<_EditableArea> {
                 accent: theme.colorScheme.primary,
                 selectedId: widget.selectedId,
                 skin: widget.skin,
+                dpadStyle: widget.dpadStyle,
                 consoleId: widget.consoleId,
               ),
             ),

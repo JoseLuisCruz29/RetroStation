@@ -60,6 +60,16 @@ enum ControlSkin {
   final String description;
 }
 
+/// Dibujo de la cruceta táctil (todas las consolas y diseños).
+enum DpadStyle {
+  cruz('Cruz', 'La cruceta de siempre'),
+  botones('Cuatro botones', 'Arriba, abajo, izquierda y derecha separados, con el centro vacío');
+
+  const DpadStyle(this.label, this.description);
+  final String label;
+  final String description;
+}
+
 /// Calidad gráfica en el PC: resolución interna de PSP y PlayStation.
 enum GraphicsQuality {
   original('Original'),
@@ -98,7 +108,11 @@ class AppSettings {
     this.gamepad = const {},
     this.pcQuality = GraphicsQuality.alta,
     this.controlSkin = ControlSkin.clasico,
+    this.dpadStyle = DpadStyle.cruz,
   });
+
+  /// Cruceta en cruz o en cuatro botones separados.
+  final DpadStyle dpadStyle;
 
   /// Diseño de los botones táctiles en el teléfono.
   final ControlSkin controlSkin;
@@ -211,6 +225,7 @@ class AppSettings {
       gamepad: GamepadBindings.decode(map['controls.gamepad']),
       pcQuality: pick(GraphicsQuality.values, 'video.pcQuality', d.pcQuality),
       controlSkin: pick(ControlSkin.values, 'controls.skin', d.controlSkin),
+      dpadStyle: pick(DpadStyle.values, 'controls.dpad', d.dpadStyle),
     );
   }
 
@@ -240,6 +255,7 @@ class AppSettings {
         'controls.gamepad': GamepadBindings.encode(gamepad),
         'video.pcQuality': pcQuality.name,
         'controls.skin': controlSkin.name,
+        'controls.dpad': dpadStyle.name,
       };
 
   AppSettings copyWith({
@@ -268,8 +284,10 @@ class AppSettings {
     Map<int, String>? gamepad,
     GraphicsQuality? pcQuality,
     ControlSkin? controlSkin,
+    DpadStyle? dpadStyle,
   }) =>
       AppSettings(
+        dpadStyle: dpadStyle ?? this.dpadStyle,
         controlSkin: controlSkin ?? this.controlSkin,
         pcQuality: pcQuality ?? this.pcQuality,
         gamepad: gamepad ?? this.gamepad,

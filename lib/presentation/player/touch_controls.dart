@@ -22,10 +22,14 @@ class TouchControls extends StatefulWidget {
     this.gutter,
     this.overrides = const {},
     this.skin = ControlSkin.clasico,
+    this.dpadStyle = DpadStyle.cruz,
   });
 
   /// Diseño de los botones (Ajustes > Controles táctiles).
   final ControlSkin skin;
+
+  /// Cruceta en cruz o en cuatro botones separados.
+  final DpadStyle dpadStyle;
 
   /// Personalización del usuario (editor de controles).
   final Map<String, ControlOverride> overrides;
@@ -140,6 +144,7 @@ class _TouchControlsState extends State<TouchControls> {
             opacity: widget.opacity,
             accent: Theme.of(context).colorScheme.primary,
             skin: widget.skin,
+            dpadStyle: widget.dpadStyle,
             consoleId: widget.consoleId,
           ),
         ),
@@ -161,7 +166,11 @@ class ControlsPainter extends CustomPainter {
     this.analog = Offset.zero,
     this.skin = ControlSkin.clasico,
     this.consoleId = '',
+    this.dpadStyle = DpadStyle.cruz,
   });
+
+  /// Cruceta en cruz o en cuatro botones separados.
+  final DpadStyle dpadStyle;
 
   final List<ControlRegion> regions;
   final int mask;
@@ -404,6 +413,7 @@ class ControlsPainter extends CustomPainter {
   }
 
   void _paintDpad(Canvas canvas, ControlRegion r) {
+    if (dpadStyle == DpadStyle.botones) return _paintDpadButtons(canvas, r);
     final d = r.size.width;
     final arm = d / 3;
     final c = r.center;
@@ -443,6 +453,40 @@ class ControlsPainter extends CustomPainter {
     dir(RetroButton.down, Offset(0, arm));
     dir(RetroButton.left, Offset(-arm, 0));
     dir(RetroButton.right, Offset(arm, 0));
+  }
+
+  /// Cruceta en cuatro botones separados (arriba, abajo, izquierda, derecha)
+  /// con forma de flecha hacia el centro, que queda vacío. Cada botón se
+  /// ilumina solo, con el diseño elegido. La zona táctil es la misma que la
+  /// de la cruz: en el centro no se pulsa ninguna dirección.
+  void _paintDpadButtons(Canvas canvas, ControlRegion r) {
+    final c = r.center;
+    final outer = r.size.width / 2;
+    final arm = r.size.width / 3;
+    final half = arm * 0.5; // medio ancho de cada botón
+    final inner = arm * 0.42; // distancia del centro a la punta
+    // Botón de "arriba" (y hacia abajo en pantalla); los demás, girados.
+    final up = [
+      Offset(-half, -outer),
+      Offset(half, -outer),
+      Offset(half, -(inner + half)),
+      Offset(0, -inner),
+      Offset(-half, -(inner + half)),
+    ];
+    final arrowUp = [Offset(0, -outer * 0.86), Offset(half * 0.5, -outer * 0.62), Offset(-half * 0.5, -outer * 0.62)];
+    final rotations = <int, Offset Function(Offset)>{
+      RetroButton.up: (p) => p,
+      RetroButton.right: (p) => Offset(-p.dy, p.dx),
+      RetroButton.down: (p) => Offset(-p.dx, -p.dy),
+      RetroButton.left: (p) => Offset(p.dy, -p.dx),
+    };
+    for (final MapEntry(key: bit, value: rotate) in rotations.entries) {
+      final key = Path()..addPolygon([for (final p in up) c + rotate(p)], true);
+      final pressed = _pressed(bit);
+      final shift = _body(canvas, key, pressed: pressed, color: _padColor);
+      final arrow = Path()..addPolygon([for (final p in arrowUp) c + shift + rotate(p)], true);
+      canvas.drawPath(arrow, Paint()..color = _textColor(_padColor).withValues(alpha: _a(pressed ? 0.95 : 0.7)));
+    }
   }
 
   /// Símbolos del mando de PlayStation con sus colores clásicos.
@@ -506,5 +550,6 @@ class ControlsPainter extends CustomPainter {
       old.accent != accent ||
       old.selectedId != selectedId ||
       old.skin != skin ||
+      old.dpadStyle != dpadStyle ||
       old.consoleId != consoleId;
 }

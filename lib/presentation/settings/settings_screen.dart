@@ -100,8 +100,24 @@ class SettingsScreen extends ConsumerWidget {
           const SectionHeader('Controles táctiles'),
           _SkinPicker(
             selected: settings.controlSkin,
+            dpadStyle: settings.dpadStyle,
             opacity: settings.controlsOpacity,
             onChanged: (v) => controller.update(settings.copyWith(controlSkin: v)),
+          ),
+          ListTile(
+            leading: const Icon(Icons.gamepad_outlined),
+            title: const Text('Cruceta'),
+            subtitle: Text(settings.dpadStyle.description),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: SegmentedButton<DpadStyle>(
+              segments: [
+                for (final s in DpadStyle.values) ButtonSegment(value: s, label: Text(s.label)),
+              ],
+              selected: {settings.dpadStyle},
+              onSelectionChanged: (s) => controller.update(settings.copyWith(dpadStyle: s.first)),
+            ),
           ),
           _SliderTile(
             icon: Icons.opacity_rounded,
@@ -537,9 +553,17 @@ class _StorageSection extends ConsumerWidget {
 /// Diseño de los controles táctiles: una vista previa de cada uno (cruceta,
 /// A/B y START) que se elige tocándola. Vale para todas las consolas.
 class _SkinPicker extends StatelessWidget {
-  const _SkinPicker({required this.selected, required this.opacity, required this.onChanged});
+  const _SkinPicker({
+    required this.selected,
+    required this.opacity,
+    required this.onChanged,
+    this.dpadStyle = DpadStyle.cruz,
+  });
 
   final ControlSkin selected;
+
+  /// Las vistas previas dibujan la cruceta elegida.
+  final DpadStyle dpadStyle;
   final double opacity;
   final ValueChanged<ControlSkin> onChanged;
 
@@ -622,6 +646,7 @@ class _SkinPicker extends StatelessWidget {
                                 opacity: opacity,
                                 accent: accent,
                                 skin: skin,
+                                dpadStyle: dpadStyle,
                                 consoleId: 'snes',
                               ),
                             ),

@@ -61,6 +61,9 @@ Future<void> showWhatsNew(BuildContext context, WidgetRef ref) async {
                   'Aparece solo si tiene la sección abierta en la misma Wi-Fi. Pulsa «Conectar».'),
               point(Icons.meeting_room_rounded, '3. Sala',
                   'Quien acepta es el anfitrión: elige el juego, los dos marcáis «Listo» y a jugar.'),
+              point(Icons.gamepad_outlined, '¡Nuevo! Cruceta en cuatro botones',
+                  'En Ajustes > Controles táctiles > Cruceta: arriba, abajo, izquierda y derecha '
+                      'separados, con el centro vacío. Sirve con todos los diseños de botones.'),
               point(Icons.splitscreen_rounded, '¡Nuevo! Pantallas de DS y 3DS a tu gusto',
                   'En el menú del juego > Pantallas: superior arriba o abajo, lado a lado, una grande, '
                       'solo una... o tres personalizadas donde colocas cada pantalla como quieras.'),
