@@ -61,7 +61,10 @@ Future<void> showWhatsNew(BuildContext context, WidgetRef ref) async {
                   'Aparece solo si tiene la sección abierta en la misma Wi-Fi. Pulsa «Conectar».'),
               point(Icons.meeting_room_rounded, '3. Sala',
                   'Quien acepta es el anfitrión: elige el juego, los dos marcáis «Listo» y a jugar.'),
-              point(Icons.videogame_asset_rounded, '¡Nuevo! Nintendo 3DS',
+              point(Icons.splitscreen_rounded, '¡Nuevo! Pantallas de DS y 3DS a tu gusto',
+                  'En el menú del juego > Pantallas: superior arriba o abajo, lado a lado, una grande, '
+                      'solo una... o tres personalizadas donde colocas cada pantalla como quieras.'),
+              point(Icons.videogame_asset_rounded, 'Nintendo 3DS',
                   'Juegos de 3DS (.3ds, .cci, .3dsx) con las dos pantallas y la táctil. En el PC, '
                       'Android de 64 bits e iPhone (experimental: los juegos 3D van lentos).'),
               point(Icons.gamepad_rounded, 'Diseños de botones',

@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 4.3.0 — Pantallas de DS y 3DS a tu gusto
+### Nuevo
+- **Disposición de las pantallas en Nintendo DS y 3DS** (menú rápido del juego > Pantallas, o Consolas > ajustes de DS/3DS > Pantallas). Se aplica al momento y se guarda por consola y por orientación (vertical y horizontal; en el PC, una sola):
+  - Fijas: Predeterminada (superior arriba), Invertida (táctil arriba), Lado a lado, Lado a lado invertida, Superior grande, Táctil grande, Solo superior y Solo táctil.
+  - **Tres personalizadas:** en un editor se arrastra cada pantalla para moverla, se estira su esquina (o un deslizador) para cambiar el tamaño, se puede ocultar una de las dos, intercambiarlas o restablecer. Pueden ocupar toda la pantalla, también bajo los controles.
+  - La pantalla táctil responde al dedo o al ratón esté donde esté.
+- Cómo funciona: los núcleos (DeSmuME, melonDS y Azahar) siguen dibujando las dos pantallas juntas; la app recorta cada una de la imagen y la coloca (lib/settings/dual_screen.dart, lib/presentation/player/dual_screen_view.dart, lib/presentation/settings/screen_layout_screen.dart). Pruebas en 	est/dual_screen_test.dart.
+- 3DS ahora tiene botón de ajustes en Consolas (para las pantallas).
 ## 4.2.0 — Nintendo 3DS
 ### Nuevo
 - **Nintendo 3DS** con Azahar (`native/third_party/azahar`, GPL-2.0), su núcleo libretro oficial:

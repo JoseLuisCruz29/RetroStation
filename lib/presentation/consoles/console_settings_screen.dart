@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../engines/console_registry.dart';
 import '../../engines/core_options.dart';
+import '../../settings/dual_screen.dart';
+import '../settings/screen_layout_screen.dart';
 import '../widgets/empty_state.dart';
 
 /// Ajustes del núcleo de una consola (opciones libretro reales).
@@ -18,10 +20,11 @@ class ConsoleSettingsScreen extends ConsumerWidget {
     final chosen = ref.watch(coreOptionsProvider(consoleId)).value ?? const {};
     final repo = ref.read(coreOptionsRepositoryProvider);
     final theme = Theme.of(context);
+    final dualScreen = DualScreenSpec.forConsole(consoleId) != null;
 
     return Scaffold(
       appBar: AppBar(title: Text('Ajustes de ${console?.shortName ?? consoleId}')),
-      body: options.isEmpty
+      body: options.isEmpty && !dualScreen
           ? const EmptyState(
               icon: Icons.tune_rounded,
               title: 'Sin ajustes',
@@ -30,7 +33,17 @@ class ConsoleSettingsScreen extends ConsumerWidget {
           : ListView(
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                Padding(
+                if (dualScreen)
+                  ListTile(
+                    leading: const Icon(Icons.splitscreen_rounded),
+                    title: const Text('Pantallas'),
+                    subtitle: const Text('Orden y tamaño de las dos pantallas, y disposiciones personalizadas'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => ScreenLayoutScreen(consoleId: consoleId),
+                    )),
+                  ),
+                if (options.isNotEmpty) Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: Text(
                     'Núcleo: ${console?.activeCore.name ?? '—'}. Las opciones marcadas con ↻ '
@@ -59,7 +72,7 @@ class ConsoleSettingsScreen extends ConsumerWidget {
                       onChanged: (v) => repo.set(consoleId, o.key, v == o.defaultValue ? null : v),
                     ),
                   ),
-                Padding(
+                if (options.isNotEmpty) Padding(
                   padding: const EdgeInsets.all(16),
                   child: OutlinedButton.icon(
                     onPressed: () async {

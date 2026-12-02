@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,9 +19,12 @@ import '../../multiplayer/lan_service.dart';
 import '../../multiplayer/multiplayer_games.dart';
 import '../../save_manager/save_state_service.dart';
 import '../../settings/app_settings.dart';
+import '../../settings/dual_screen.dart';
 import '../../storage/database.dart';
 import '../../storage/storage_providers.dart';
+import '../settings/screen_layout_screen.dart';
 import '../widgets/empty_state.dart';
+import 'dual_screen_view.dart';
 import 'quick_menu.dart';
 import 'touch_controls.dart';
 import 'video_filters.dart';
@@ -308,10 +312,18 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         // teléfonos deben seguir el mismo juego.
         supportsStates: (_netplay == null || _netplay!.mode == NetMode.pspAdhoc) && session.supportsStates,
         allowReset: _netplay == null,
+        dualScreen: DualScreenSpec.forConsole(game.consoleId) != null,
       ),
     );
     if (!mounted) return;
     switch (action) {
+      case OpenScreenLayout():
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => ScreenLayoutScreen(
+            consoleId: game.consoleId,
+            initialLandscape: MediaQuery.orientationOf(context) == Orientation.landscape,
+          ),
+        ));
       case SaveSlot(:final slot):
         try {
           await _states.save(session, game, slot);
@@ -404,6 +416,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     }
     final session = _session;
     final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
+    _screenPrefs = game == null || _dualSpec == null
+        ? ScreenLayoutPrefs.empty
+        : ref.watch(screenLayoutProvider(game.consoleId)).value ?? ScreenLayoutPrefs.empty;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -430,6 +445,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             // de los controles: como máximo el 58 % del alto disponible.
             LayoutBuilder(builder: (context, c) {
               final maxH = MediaQuery.sizeOf(context).height * 0.58;
+              final spec = _dualSpec;
+              if (spec != null) {
+                // DS/3DS: las fijas ocupan solo su alto (los controles ganan
+                // el resto); las personalizadas, toda la zona.
+                final rects = _dualRects(spec, Size(c.maxWidth, maxH), landscape: false);
+                return SizedBox(
+                  width: c.maxWidth,
+                  height: rects.size.height,
+                  child: Center(
+                    child: SizedBox.fromSize(size: rects.size, child: _gameView(session, settings, dual: rects)),
+                  ),
+                );
+              }
               return ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxH),
                 child: Center(child: _gameView(session, settings)),
@@ -457,7 +485,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Widget _desktop(EmulatorSession session, AppSettings settings) => Column(
         children: [
           _topBar(settings, session),
-          Expanded(child: Center(child: _gameView(session, settings))),
+          Expanded(
+            child: _dualSpec == null
+                ? Center(child: _gameView(session, settings))
+                : LayoutBuilder(builder: (context, c) {
+                    final rects = _dualRects(_dualSpec!, c.biggest, landscape: true);
+                    return Center(
+                      child: SizedBox.fromSize(size: rects.size, child: _gameView(session, settings, dual: rects)),
+                    );
+                  }),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
             child: ListenableBuilder(
@@ -485,22 +522,37 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Widget _landscape(EmulatorSession session, AppSettings settings) => SafeArea(
         child: LayoutBuilder(builder: (context, c) {
           const barHeight = 48.0;
-          var gameH = c.maxHeight - barHeight;
-          var gameW = gameH * session.aspectRatio;
           final maxW = c.maxWidth * 0.6; // deja al menos un 20 % por lado
-          if (gameW > maxW) {
-            gameW = maxW;
-            gameH = gameW / session.aspectRatio;
+          final spec = _dualSpec;
+          final ScreenRects? dual;
+          double gameW, gameH;
+          if (spec != null) {
+            // Las personalizadas usan toda la pantalla (pueden quedar bajo
+            // los controles si el usuario lo quiere así).
+            final custom = _screenPrefs.preset(landscape: true).isCustom;
+            dual = _dualRects(spec, Size(custom ? c.maxWidth : maxW, c.maxHeight - barHeight), landscape: true);
+            gameW = dual.size.width;
+            gameH = dual.size.height;
+          } else {
+            dual = null;
+            gameH = c.maxHeight - barHeight;
+            gameW = gameH * session.aspectRatio;
+            if (gameW > maxW) {
+              gameW = maxW;
+              gameH = gameW / session.aspectRatio;
+            }
           }
-          final gutter = (c.maxWidth - gameW) / 2;
+          final left = (c.maxWidth - gameW) / 2;
+          // Franjas de los controles y de la barra: nunca menos del 20 %.
+          final gutter = (c.maxWidth - math.min(gameW, maxW)) / 2;
           return Stack(
             children: [
               Positioned(
-                left: gutter,
+                left: left,
                 top: barHeight,
                 width: gameW,
                 height: gameH,
-                child: _gameView(session, settings),
+                child: _gameView(session, settings, dual: dual),
               ),
               Positioned.fill(
                 child: TouchControls(
@@ -518,7 +570,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               ),
               Positioned(
                 left: gutter,
-                width: gameW,
+                width: c.maxWidth - 2 * gutter,
                 top: 0,
                 height: barHeight,
                 child: Center(child: _topBar(settings, session, compact: true)),
@@ -528,31 +580,34 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         }),
       );
 
-  /// Consolas cuya pantalla responde al tacto (la imagen es la pantalla táctil).
-  bool get _hasTouchScreen => const {'nds', '3ds'}.contains(_game?.consoleId);
+  /// DS y 3DS: dos pantallas que el usuario coloca a su gusto (null en el resto).
+  DualScreenSpec? get _dualSpec => DualScreenSpec.forConsole(_game?.consoleId ?? '');
 
-  Widget _gameView(EmulatorSession session, AppSettings settings) => AspectRatio(
-        aspectRatio: session.aspectRatio,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            FilteredGameTexture(
-              textureId: session.textureId,
-              filter: settings.videoFilter,
-              sourceHeight: session.height,
-            ),
-            if (_hasTouchScreen)
-              LayoutBuilder(builder: (context, c) {
-                void send(Offset p, bool down) =>
-                    session.setPointer(p.dx / c.maxWidth, p.dy / c.maxHeight, down);
-                return Listener(
-                  behavior: HitTestBehavior.opaque,
-                  onPointerDown: (e) => send(e.localPosition, true),
-                  onPointerMove: (e) => send(e.localPosition, true),
-                  onPointerUp: (e) => send(e.localPosition, false),
-                  onPointerCancel: (e) => send(e.localPosition, false),
-                );
-              }),
+  /// Disposición elegida para DS/3DS (se lee en build()).
+  ScreenLayoutPrefs _screenPrefs = ScreenLayoutPrefs.empty;
+
+  ScreenRects _dualRects(DualScreenSpec spec, Size area, {required bool landscape}) {
+    final preset = _screenPrefs.preset(landscape: landscape);
+    final slot = preset.customSlot;
+    return ScreenArranger.arrange(spec, preset, area,
+        custom: slot == null ? null : _screenPrefs.custom(slot, landscape: landscape));
+  }
+
+  /// Imagen del juego. En DS/3DS ([dual]) cada pantalla se recorta y se
+  /// coloca por separado; la táctil responde al dedo esté donde esté.
+  Widget _gameView(EmulatorSession session, AppSettings settings, {ScreenRects? dual}) {
+    final frame = FilteredGameTexture(
+      textureId: session.textureId,
+      filter: settings.videoFilter,
+      sourceHeight: session.height,
+    );
+    final stack = Stack(
+      fit: StackFit.expand,
+      children: [
+        if (dual == null)
+          frame
+        else
+          DualScreenView(spec: _dualSpec!, rects: dual, frame: frame, onTouch: session.setPointer),
             if (_netplay != null && _netplay!.mode != NetMode.pspAdhoc)
               _NetOverlay(status: _net, args: _netplay!, endMessage: _netEndMessage),
             if (_userPaused)
@@ -569,8 +624,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 ),
               ),
           ],
-        ),
-      );
+    );
+    return dual == null ? AspectRatio(aspectRatio: session.aspectRatio, child: stack) : stack;
+  }
 
   Widget _status() {
     if (_unavailable != null) {

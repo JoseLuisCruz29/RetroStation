@@ -29,13 +29,27 @@ class ExitGame extends QuickMenuResult {
   const ExitGame();
 }
 
+/// DS/3DS: elegir cómo se colocan las dos pantallas.
+class OpenScreenLayout extends QuickMenuResult {
+  const OpenScreenLayout();
+}
+
 /// Menú rápido (el juego queda en pausa mientras está abierto).
 class QuickMenu extends ConsumerWidget {
-  const QuickMenu({super.key, required this.game, required this.supportsStates, this.allowReset = true});
+  const QuickMenu({
+    super.key,
+    required this.game,
+    required this.supportsStates,
+    this.allowReset = true,
+    this.dualScreen = false,
+  });
 
   final Game game;
   final bool supportsStates;
   final bool allowReset;
+
+  /// La consola tiene dos pantallas (DS/3DS): se ofrece colocarlas.
+  final bool dualScreen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -72,6 +86,13 @@ class QuickMenu extends ConsumerWidget {
                 style: theme.textTheme.bodyMedium,
               ),
             const SizedBox(height: 8),
+            if (dualScreen)
+              ListTile(
+                leading: const Icon(Icons.splitscreen_rounded),
+                title: const Text('Pantallas'),
+                subtitle: const Text('Orden, tamaño y disposiciones personalizadas'),
+                onTap: () => Navigator.pop(context, const OpenScreenLayout()),
+              ),
             if (allowReset)
               ListTile(
               leading: const Icon(Icons.restart_alt_rounded),

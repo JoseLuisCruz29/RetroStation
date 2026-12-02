@@ -5,6 +5,7 @@ import '../../app/router.dart';
 import '../../engines/console.dart';
 import '../../engines/console_registry.dart';
 import '../../engines/core_options.dart';
+import '../../settings/dual_screen.dart';
 import '../widgets/console_card.dart';
 import '../widgets/status_chip.dart';
 
@@ -80,7 +81,8 @@ class _ConsoleTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (CoreOptions.forConsole(console.id).isNotEmpty &&
+              if ((CoreOptions.forConsole(console.id).isNotEmpty ||
+                      DualScreenSpec.forConsole(console.id) != null) &&
                   console.status == CoreStatus.available)
                 IconButton(
                   tooltip: 'Ajustes de ${console.shortName}',
